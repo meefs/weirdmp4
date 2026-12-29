@@ -10,7 +10,7 @@ Open the live [GitHub Pages interactive explainer](https://meefs.github.io/weird
 
 If you saw [`@divagr1925`'s original X post](https://x.com/divagr1925/status/2137576973618872464) sharing [`short_full.mp4`](https://drive.google.com/file/d/13EBXYiG-dGbyuwFpEryS0Y3hoJf9LwYi/view), an AI model writing a story inside an MP4 video while bright orange pixel glitches flashed across the screen, it looks like a trick. No hidden JavaScript, shader, or Python script ran alongside that video. The video player itself executed the neural network just by decoding the picture frames.
 
-![Original short_full.mp4 demo from @divagr1925](docs/assets/short_full_demo.gif)
+![Still frame from @divagr1925's short_full.mp4](docs/assets/short_full_still.png)
 
 ### What pixel prediction means
 
