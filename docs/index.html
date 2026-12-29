@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weird Machines in H.264: LLMs &amp; Game of Life Inside an MP4</title>
+<style>
+  :root {
+    --bg: #0b0d11;
+    --surface: #131720;
+    --surface2: #1b2130;
+    --border: #283044;
+    --text: #e6ebf5;
+    --muted: #98a3b8;
+    --orange: #ff5722;
+    --orange-soft: rgba(255, 87, 34, 0.14);
+    --cyan: #4dd0e1;
+    --cyan-soft: rgba(77, 208, 225, 0.14);
+    --lime: #a3e635;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.65;
+    font-size: 16px;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    background: var(--surface2);
+    padding: 0.12em 0.38em;
+    border-radius: 4px;
+    font-size: 0.88em;
+    color: #ffd0b5;
+  }
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(11, 13, 17, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--orange);
+    letter-spacing: 0.03em;
+    font-size: 14px;
+  }
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 13px;
+  }
+  .nav-links a { color: var(--muted); }
+  .nav-links a:hover { color: var(--text); }
+  main {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 36px 20px 80px;
+  }
+  .hero {
+    border: 1px solid var(--border);
+    background: radial-gradient(circle at top right, rgba(255, 87, 34, 0.16), transparent 55%), var(--surface);
+    border-radius: 14px;
+    padding: 34px 28px;
+    margin-bottom: 36px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--orange);
+    background: var(--orange-soft);
+    border: 1px solid rgba(255, 87, 34, 0.35);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    margin: 0 0 12px;
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    margin: 48px 0 14px;
+    font-size: 26px;
+    line-height: 1.25;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  h3 {
+    margin: 26px 0 10px;
+    font-size: 18px;
+    color: #ffffff;
+  }
+  p.lead {
+    font-size: 18px;
+    color: #cfd8e8;
+    max-width: 78ch;
+    margin: 0 0 22px;
+  }
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .stat {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .stat .num {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .stat .lbl {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    margin: 18px 0;
+  }
+  .callout {
+    border-left: 4px solid var(--orange);
+    background: var(--orange-soft);
+    padding: 14px 18px;
+    border-radius: 0 10px 10px 0;
+    margin: 18px 0;
+  }
+  .callout.cyan {
+    border-left-color: var(--cyan);
+    background: var(--cyan-soft);
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+    margin: 18px 0;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin: 12px 0;
+  }
+  button {
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  button:hover { border-color: var(--cyan); }
+  button.active {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #0b0d11;
+    font-weight: 700;
+  }
+  label.slider-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    background: var(--surface2);
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  canvas.demo {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #000;
+    image-rendering: pixelated;
+  }
+  figure {
+    margin: 16px 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  figure img, figure video {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    display: block;
+    background: #000;
+  }
+  figcaption {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  th, td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  th {
+    color: var(--cyan);
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .tag-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 18px;
+  }
+  .prior-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .prior-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .prior-card .cat {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--orange);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  .prior-card h4 {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+  .prior-card p {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .prior-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--cyan);
+  }
+  .pill.yt {
+    color: #ff8a80;
+    border-color: rgba(255, 138, 128, 0.35);
+  }
+  .palette-swatch {
+    width: 100%;
+    height: 76px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 18px;
+    margin: 10px 0;
+  }
+  footer {
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <span class="brand">H.264 WEIRD MACHINES</span>
+    <div class="nav-links">
+      <a href="#curious">Plain-English Intro</a>
+      <a href="#predictor">Predictor Lab</a>
+      <a href="#gol">Game of Life</a>
+      <a href="#llm">LLM Inside MP4</a>
+      <a href="#compression">Social Compression</a>
+      <a href="#artist">Artist Studio</a>
+      <a href="#prior-art">Prior Art &amp; YouTube</a>
+      <a href="#future">H.266 &amp; Future</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <section class="hero">
+    <span class="badge">ZERO JAVASCRIPT &bull; ZERO SHADERS &bull; PURE H.264 VIDEO FRAMES</span>
+    <h1>A Language Model and Game of Life Running Inside Standard MP4 Video</h1>
+    <p class="lead">
+      No terminal skills required. Every glowing stripe below happens because a normal video player can be tricked into multiplying, adding, and branching numbers just by trying to display the next frame of an MP4 file.
+    </p>
+    <div class="stat-row">
+      <div class="stat"><div class="num">260,032</div><div class="lbl">LLM parameters compiled to H.264</div></div>
+      <div class="stat"><div class="num">15,837</div><div class="lbl">Video frames per generated token</div></div>
+      <div class="stat"><div class="num">11</div><div class="lbl">Frames per Game of Life generation</div></div>
+      <div class="stat"><div class="num">0 errors</div><div class="lbl">Bit-exact match against FFmpeg</div></div>
+    </div>
+  </section>
+
+  <section id="curious">
+    <h2>For the curious reader: how can a movie think?</h2>
+    <p>
+      If you saw the viral post showing an AI model writing a story inside an MP4 video while orange pixel glitches flashed across the screen, it is natural to assume there is hidden code inside the file. There is not. The video player itself is doing all the math.
+    </p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>What video players normally do</h3>
+        <p>
+          In normal video, frame 101 looks almost identical to frame 100. Storing millions of fresh pixels for every single frame would waste huge amounts of space. Instead, H.264 video tells your player: take that square of pixels from frame 100, slide it a few pixels sideways, tint its brightness slightly, mix it with another frame, and patch up any leftover details.
+        </p>
+      </div>
+      <div class="card">
+        <h3>How we turn that into a computer</h3>
+        <p>
+          We throw away all real camera pictures and all cleanup patches. Then we lock the output of frame <code>N</code> as the input to frame <code>N+1</code>. Sliding squares around becomes wiring between registers. Scaling and mixing brightness becomes multiplication and addition. Clamping brightness between <code>0</code> and <code>255</code> becomes conditional logic.
+        </p>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>What you are actually seeing in the glitches:</strong> The top-left box draws readable text letters onto a clean black screen. The rest of the screen is live video memory. Bright orange bars are active math operations and lookup scans, and the rows growing in the top-right corner are the AI's short-term memory, its KV cache, storing what it has already written.
+    </div>
+  </section>
+
+  <section id="predictor">
+    <h2>Interactive lab: the pixel predictor cycle</h2>
+    <p>
+      Every single operation in both our language model and our Game of Life MP4 runs through one weighted-prediction cycle. Pick a mode below and watch how copying shifted squares, scaling brightness, and clamping at <code>0</code> and <code>255</code> turns image compression into arithmetic.
+    </p>
+    <div class="card">
+      <div class="controls">
+        <button id="mode-shift" class="active" onclick="setAluMode('shift')">1. Copy &amp; Shift Wire</button>
+        <button id="mode-mix" onclick="setAluMode('mix')">2. Weighted Mix (A*w0 + B*w1)</button>
+        <button id="mode-thresh" onclick="setAluMode('thresh')">3. ReLU / Step Clamp</button>
+      </div>
+      <div class="controls">
+        <label class="slider-lbl">Weight w0: <input id="alu-w0" type="range" min="-64" max="127" value="64" oninput="renderAlu()"> <span id="alu-w0-v">64</span></label>
+        <label class="slider-lbl">Offset o: <input id="alu-off" type="range" min="-128" max="127" value="0" oninput="renderAlu()"> <span id="alu-off-v">0</span></label>
+        <label class="slider-lbl">Shift dx: <input id="alu-dx" type="range" min="-16" max="16" value="4" oninput="renderAlu()"> <span id="alu-dx-v">4</span>px</label>
+      </div>
+      <canvas id="alu-canvas" class="demo" width="960" height="200"></canvas>
+      <p id="alu-caption" style="font-size: 13px; color: var(--muted); margin: 10px 0 0;"></p>
+    </div>
+  </section>
+
+  <section id="gol">
+    <h2>Weird machine 1: Conway's Game of Life in 11 B-frames</h2>
+    <p>
+      To see pixel-predictor computing at human scale without 15,000 frames per step, we built Conway's Game of Life running purely inside H.264 Main Profile B-frames. Each generation computes the exact 8-neighbor sum <code>S</code> by averaging 8 shifted copies of the grid, forms <code>V = 2*S + G</code>, and tests whether <code>V</code> is <code>5</code>, <code>6</code>, or <code>7</code> using only subtraction and pixel clamping at zero.
+    </p>
+    <div class="grid-2">
+      <figure>
+        <video controls loop autoplay muted playsinline src="assets/game_of_life_preview.mp4" poster="assets/gol_early.png"></video>
+        <figcaption>Playable preview transcoded from <code>game_of_life_h264.mp4</code>: 80 generations of a Gosper glider gun and oscillators computed in 888 H.264 frames, verified bit-for-bit in FFmpeg.</figcaption>
+      </figure>
+      <div class="card">
+        <h3>Interactive H.264 11-Frame Stepper</h3>
+        <p style="font-size: 14px; color: var(--muted); margin-top: 0;">
+          Step generation by generation or inspect each intermediate H.264 register live in your browser, mirroring our Python DPB compiler.
+        </p>
+        <div class="controls">
+          <button onclick="golToggle()" id="gol-play-btn" class="active">Pause</button>
+          <button onclick="golStep()">Step +1 Gen</button>
+          <button onclick="golReset()">Reset Gun</button>
+          <span style="font-family: var(--mono); font-size: 13px; color: var(--cyan);">Gen: <span id="gol-gen">0</span></span>
+        </div>
+        <canvas id="gol-canvas" class="demo" width="600" height="200"></canvas>
+        <p style="font-size: 12px; color: var(--muted); margin: 8px 0 0;">
+          Left: Cyan phosphor cells <code>254*G</code>. Center: 8-neighbor count heatmap <code>31*S</code>. Right: Rule threshold mask <code>V in {5,6,7}</code>.
+        </p>
+      </div>
+    </div>
+    <div class="grid-2">
+      <figure>
+        <img src="assets/gol_early.png" alt="Early generation frame of H.264 Game of Life showing Gosper glider gun and neighbor heatmap">
+        <figcaption>Early generation frame decoded from our H.264 MP4: cyan cells on the left, live neighbor sum and threshold masks on the right.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/gol_late.png" alt="Later generation frame showing glider collisions and symmetric crystal debris">
+        <figcaption>Later generation after gliders collide with oscillators, computed without a single DCT residual.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="llm">
+    <h2>Weird machine 2: running stories260K inside MP4 frames</h2>
+    <p>
+      Our LLM compiler packages Karpathy's pre-trained <code>stories260K</code> weights, 5 layers, <code>64</code> dimensions, 8 query heads, 4 KV heads, and 512 tokens, into <code>8</code> static keyframe ROMs followed by <code>15,837</code> compute B-frames per generated word.
+    </p>
+    <div class="grid-2">
+      <figure>
+        <img src="assets/frame_early.png" alt="Early LLM frame displaying 'Once'">
+        <figcaption>Token 0 finished: <code>' Once'</code> drawn onto the neutral top-left canvas while orange compute registers hold intermediate vectors.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/frame_mid.png" alt="Mid-story LLM frame displaying 'Once upon a time, there was a'">
+        <figcaption>Mid-story at Token 7: top-right 5-layer KV cache stripes visibly grow down one pixel row per token.</figcaption>
+      </figure>
+    </div>
+    <figure>
+      <img src="assets/frame_final.png" alt="Final frame displaying 'Once upon a time, there was a little girl named Lily.'">
+      <figcaption>Token 14 completed after <code>237,563</code> frames: full FP32-exact story rendered inside FFmpeg with zero bitstream warnings.</figcaption>
+    </figure>
+
+    <div class="card">
+      <h3>Interactive 128x32 Macroblock Memory Map</h3>
+      <p style="font-size: 14px; color: var(--muted); margin-top: 0;">Hover over any colored region of our <code>2048x512</code> DPB frame to see what lives there.</p>
+      <canvas id="mb-map" class="demo" width="1024" height="256"></canvas>
+      <p id="mb-info" style="font-family: var(--mono); font-size: 13px; color: var(--cyan); margin: 10px 0 0;">Hover over the frame map above to inspect macroblock coordinates.</p>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Transformer Operation</th><th>Calls / Token</th><th>Frames / Token</th><th>Share</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>rmsnorm</code> across attention, FFN, final</td><td>11</td><td>4,147</td><td>26.2%</td></tr>
+        <tr><td><code>gqa_attention</code> with causal softmax &amp; 2D LUTs</td><td>5</td><td>3,255</td><td>20.6%</td></tr>
+        <tr><td><code>W1</code> and <code>W3</code> 6-bit matrix multiplies</td><td>10</td><td>1,770</td><td>11.2%</td></tr>
+        <tr><td><code>swiglu</code> activation &amp; 14-bit product</td><td>5</td><td>1,330</td><td>8.4%</td></tr>
+        <tr><td><code>rope</code> rotary embeddings</td><td>5</td><td>1,320</td><td>8.3%</td></tr>
+        <tr><td><code>fused_qkv</code> linear projection</td><td>5</td><td>1,165</td><td>7.4%</td></tr>
+        <tr><td><code>W2</code> output projection</td><td>5</td><td>1,025</td><td>6.5%</td></tr>
+        <tr><td><code>Wo</code> attention projection</td><td>5</td><td>885</td><td>5.6%</td></tr>
+        <tr><td><code>lm_head</code> 512-vocab logits</td><td>1</td><td>531</td><td>3.4%</td></tr>
+        <tr><td><code>argmax</code>, embed lookup, canvas blit, hold</td><td>1</td><td>409</td><td>2.6%</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="compression">
+    <h2>What happens under online platform compression?</h2>
+    <p>
+      What happens when you upload a self-executing MP4 weird machine to <strong>X, YouTube, Instagram, TikTok, or Discord</strong>?
+    </p>
+    <div class="callout cyan">
+      <strong>The short answer:</strong> Their servers run your AI once during upload, then throw the engine away and hand viewers a normal recording of it.
+    </div>
+    <p>
+      Online social platforms always transcode uploaded videos to build adaptive bitrate ladders and enforce standard GOP intervals. That creates a two-step outcome:
+    </p>
+    <ol>
+      <li><strong>The ingest server executes your program once.</strong> When X or YouTube ingests your H.264 file, its FFmpeg decoder follows every motion vector and <code>pred_weight_table</code> instruction faithfully, rendering both the generated story text and the live compute glitches onto internal frames.</li>
+      <li><strong>Re-encoding destroys the machine.</strong> The transcoder then re-compresses those rendered frames with lossy DCT quantization, deblocking filters, constant 30 fps frame dropping, and fresh keyframes. All explicit weighted-prediction ALU structure vanishes, and narrow <code>1x1</code>-pixel registers are smeared by block ringing.</li>
+    </ol>
+    <div class="card">
+      <h3>Measured empirical damage on our build</h3>
+      <p style="font-size: 14px;">
+        We compared the final frame of our raw <code>stories260k_h264.mp4</code> against our high-quality <code>libx264 -crf 16</code> preview, which uses much lighter compression than social platforms at CRF 23 to 28:
+      </p>
+      <ul>
+        <li><code>X_POS</code> 64x1 residual vector: <strong>30 of 64 pixels altered, 46.9% corrupted</strong>, max error <code>5</code> LSBs.</li>
+        <li><code>KV_CACHE</code> 640x15 attention memory: <strong>2,953 of 9,600 pixels altered, 30.8% corrupted</strong>, max error <code>5</code> LSBs.</li>
+        <li><code>Canvas</code> 16x32 monospace text: <strong>5.9% edge pixel softening</strong>, visually legible to humans, dead as compute RAM.</li>
+      </ul>
+      <p style="font-size: 14px; color: var(--muted); margin-bottom: 0;">
+        If you want someone else to actually execute the weird machine locally on their own decoder, distribute the raw <code>.mp4</code> untouched via GitHub Releases, static GitHub Pages files, or un-transcoded file transfers.
+      </p>
+    </div>
+  </section>
+
+  <section id="artist">
+    <h2>Artist studio: color chemistry &amp; pacing</h2>
+    <p>
+      H.264 limits chroma offsets to <code>[-128, 127]</code>, while BT.601 neutral gray sits at <code>U=128, V=128</code>. Writing <code>V=115</code> directly with weight <code>0</code> shifts red negative and turns compute blocks toxic green. By pairing weight <code>1</code> with offset <code>115</code> under <code>chroma_denom = 1</code>, repeated frames converge to the fixed point <code>(230 >> 1) + 115 = 230</code>, matching the deep orange-red palette of <code>fuckit.mp4</code>.
+    </p>
+    <div class="card">
+      <h3>H.264 Chroma Fixed-Point Palette Tester</h3>
+      <div class="controls">
+        <button onclick="setPalette(0, 50, 1, 115)">Crimson Compute (U=50, V=230)</button>
+        <button onclick="setPalette(1, 80, 0, 100)">Phosphor Cyan (U=160, V=100)</button>
+        <button onclick="setPalette(1, 100, 1, 100)">Electric Violet (U=200, V=200)</button>
+        <button onclick="setPalette(0, 50, 0, 115)">The Buggy Green (U=50, V=115)</button>
+      </div>
+      <div class="controls">
+        <label class="slider-lbl">cb_w: <input id="pal-uw" type="range" min="0" max="2" value="0" oninput="renderPalette()"> <span id="pal-uw-v">0</span></label>
+        <label class="slider-lbl">cb_o: <input id="pal-uo" type="range" min="-128" max="127" value="50" oninput="renderPalette()"> <span id="pal-uo-v">50</span></label>
+        <label class="slider-lbl">cr_w: <input id="pal-vw" type="range" min="0" max="2" value="1" oninput="renderPalette()"> <span id="pal-vw-v">1</span></label>
+        <label class="slider-lbl">cr_o: <input id="pal-vo" type="range" min="-128" max="127" value="115" oninput="renderPalette()"> <span id="pal-vo-v">115</span></label>
+      </div>
+      <div id="pal-swatch" class="palette-swatch">BT.601 Preview</div>
+      <p id="pal-readout" style="font-family: var(--mono); font-size: 13px; color: var(--muted); margin: 0;"></p>
+    </div>
+  </section>
+
+  <section id="prior-art">
+    <h2>Verified prior art &amp; YouTube demonstrations</h2>
+    <p>
+      H.264 transformers belong to a wider family of <strong>weird machines</strong> and <strong>codec art</strong>, where parsers, font shapers, CSS selectors, or CPU memory faults are pushed into unintended computation. Every external link and video below was checked live.
+    </p>
+    <div class="tag-filter" id="prior-filters">
+      <button class="active" onclick="filterPrior('all', this)">All Categories</button>
+      <button onclick="filterPrior('font', this)">Font VMs</button>
+      <button onclick="filterPrior('doc', this)">Document &amp; PDF VMs</button>
+      <button onclick="filterPrior('css', this)">CSS &amp; HTML VMs</button>
+      <button onclick="filterPrior('dataflow', this)">Dataflow &amp; Weird Machines</button>
+      <button onclick="filterPrior('datamosh', this)">Motion-Vector &amp; Datamosh Art</button>
+    </div>
+    <div class="prior-grid" id="prior-grid">
+      <div class="prior-card" data-cat="font">
+        <div>
+          <div class="cat">Font VM</div>
+          <h4>llama.ttf: LLM Inside a TrueType Font</h4>
+          <p>Søren Fuglede Jørgensen embeds a TinyLlama inference engine inside a standard <code>.ttf</code> file using HarfBuzz's WebAssembly shaper so typing generates AI text via glyph shaping.</p>
+        </div>
+        <div class="prior-links">
+          <a class="pill" href="https://github.com/fuglede/llama.ttf" target="_blank" rel="noopener">GitHub Repo</a>
+          <a class="pill yt" href="https://www.youtube.com/@fuglede" target="_blank" rel="noopener">YouTube Channel</a>
+        </div>
+      </div>
+
+      <div class="prior-card" data-cat="font">
+        <div>
+          <div class="cat">Font VM</div>
+          <h4>ttf-doom: Doom in TrueType Hinting Bytecode</h4>
+          <p>By 4RH1T3CT0R7: uses raw native TrueType font hinting stack instructions, without Wasm, to compute a 3D raycaster inside glyph rendering.</p>
+        </div>
+        <div class="prior-links">
+          <a class="pill" href="https://github.com/4RH1T3CT0R7/ttf-doom" target="_blank" rel="noopener">GitHub Repo</a>
+        </div>
+      </div>
+
+      <div class="prior-card" data-cat="font">
+        <div>
+          <div class="cat">Font &amp; Printer Hardware</div>
+          <h4>TONER-1: Language Model Inside a Laser Printer</h4>
+          <p>Companion esoteric ML demo running an LLM directly inside printer page-description hardware pipelines.</p>
+        </div>
+        <div class="prior-links">
+          <a class="pill yt" href="https://www.youtube.com/watch?v=aJ5LLS1sYH8" target="_blank" rel="noopener">Watch on YouTube</a>
+        </div>
+      </div>
+
+      <div class="prior-card" data-cat="doc">
+        <div>
+          <div class="cat">Document / Image Decoder VM</div>
+          <h4>FORCEDENTRY JBIG2 Logic-Gate CPU</h4>
+          <p>Google Project Zero's deep analysis of how NSO chained over 70,000 bi-tonal JBIG2 image compression segments inside a PDF stream to construct NAND/AND/OR/XOR gates and a scripted CPU.</p>
+        </div>
+        <div class="prior-links">
+          <a class="pill" href="https://projectzero.google/2022/03/forcedentry-sandbox-escape.html" target="_blank" rel="noopener">Project Zero Writeup</a>
+        </div>
+      </div>
+
+      <div class="prior-card" data-cat="doc">
+        <div>
+          <div class="cat">Document VM</div>
+          <h4>doompdf: Doom (1993) Running Inside a PDF</h4>
+          <p>ading2210 compiled Doom to asm.js running inside Chromium's PDFium form JavaScript sandbox, drawing a live 320x200 ASCII screen in text fields.</p>
+        </div>
+        <div class="prior-links">
+          <a class="pill" href="https://github.com/ading2210/doompdf" target="_blank" rel="noopener">GitHub Repo</a>
+          <a class="pill yt" href="https://www.youtube.com/watch?v=g6ygXHmtHzs" target="_blank" rel="noopener">Watch Demo on YouTube</a>
+        </div>
+      </div>
+
+      <div class="prior-card" data-cat="css">
+        <div>
+          <div class="cat">CSS &amp; HTML VM</div>
+          <h4>Pure HTML + CSS3 Rule 110 Turing Machine</h4>
+          <p>Eli Fox-Epstein's <code>stupid-machines</code> proves HTML checkboxes plus CSS3 sibling selectors compute the Turing-complete Rule 110 cellular automaton without JavaScript.</p>
+        </div>
+        <div class="prior-links">
+          <a class="pill" href="https://github.com/efoxepstein/stupid-machines" target="_blank" rel="noopener">GitHub Repo</a>
+          <a class="pill" href="https://gist.github.com/creaktive/3370826" target="_blank" rel="noopener">CSS3 Rule 110 Gist</a>
+        </div>
+      </div>
+
+      <div class="prior-card" data-cat="dataflow">
+        <div>
+          <div class="cat">Single-Instruction Computer</div>
+          <h4>M/o/Vfuscator: C Compiled Exclusively to x86 mov</h4>
+          <p>Christopher Domas showed every C branch, loop, and ALU op can compile into flat <code>mov</code> instructions with lookup tables, identical in spirit to H.264 LUT execution.</p>
+        </div>
+        <div class="prior-links">
+          <a class="pill" href="https://github.com/xoreaxeaxeax/movfuscator" target="_blank" rel="noopener">GitHub Repo</a>
+          <a class="pill yt" href="https://www.youtube.com/watch?v=R7EEoWg6Ekk" target="_blank" rel="noopener">REcon 2015 YouTube</a>
+          <a class="pill yt" href="https://www.youtube.com/watch?v=HlUe0TUHOIc" target="_blank" rel="noopener">DerbyCon 2015 YouTube</a>
+        </div>
+      </div>
+
+      <div class="prior-card" data-cat="dataflow">
+        <div>
+          <div class="cat">Instruction-less Weird Machine</div>
+          <h4>The Page-Fault Weird Machine (USENIX WOOT '13)</h4>
+          <p>Bangert, Bratus, Shapiro, and Smith built a Turing-complete machine driven solely by x86 MMU translation tables and page faults without executing CPU instructions.</p>
+        </div>
+        <div class="prior-links">
+          <a class="pill" href="https://www.usenix.org/conference/woot13/workshop-program/presentation/bangert" target="_blank" rel="noopener">USENIX Paper</a>
+          <a class="pill yt" href="https://www.youtube.com/watch?v=YFGwZA_4URg" target="_blank" rel="noopener">WOOT '13 Talk</a>
+          <a class="pill yt" href="https://www.youtube.com/watch?v=crt5gxOoUuM" target="_blank" rel="noopener">Any Input Is a Program</a>
+        </div>
+      </div>
+
+      <div class="prior-card" data-cat="datamosh">
+        <div>
+          <div class="cat">Motion-Vector Art</div>
+          <h4>Takeshi Murata: Monster Movie (2005)</h4>
+          <p>Foundational contemporary video artwork repurposing MPEG motion-vector smearing and broken reference frames into fluid melting color sculptures.</p>
+        </div>
+        <div class="prior-links">
+          <a class="pill yt" href="https://www.youtube.com/watch?v=sO58TniE1jM" target="_blank" rel="noopener">Watch on YouTube</a>
+        </div>
+      </div>
+
+      <div class="prior-card" data-cat="datamosh">
+        <div>
+          <div class="cat">Codec Art Tooling</div>
+          <h4>FFglitch: Scriptable Bitstream &amp; Motion-Vector Editor</h4>
+          <p>Ramiro Polla's FFmpeg fork exposes live motion vectors and macroblock internals to JavaScript and Python scripts for programmatic datamoshing and VFX.</p>
+        </div>
+        <div class="prior-links">
+          <a class="pill" href="https://ffglitch.org/" target="_blank" rel="noopener">ffglitch.org</a>
+          <a class="pill" href="https://github.com/ramiropolla/ffglitch-core" target="_blank" rel="noopener">GitHub Repo</a>
+          <a class="pill yt" href="https://www.youtube.com/watch?v=37MJrkfXQKo" target="_blank" rel="noopener">YouTube Demo</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="future">
+    <h2>Future directions: H.266 (VVC) and peer codecs</h2>
+    <p>
+      Not every video codec can act as a clean weighted-prediction ALU. The deciding factor is whether slice headers expose an explicit <code>pred_weight_table</code> with arbitrary signed multipliers and offsets.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Codec</th><th>Weighted Prediction ALU</th><th>Bit Depth &amp; Block Size</th><th>Feasibility</th><th>Critical Constraint</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>H.264 / AVC</strong></td><td>Yes, <code>L0</code> &amp; <code>Bi</code></td><td>8-bit, <code>16x16</code> MB</td><td>Verified here</td><td>Disable deblocking</td></tr>
+        <tr><td><strong>H.265 / HEVC</strong></td><td>Yes, <code>L0</code> &amp; <code>Bi</code></td><td>10-bit, <code>64x64</code> CTU</td><td>High</td><td>10-bit <code>[0..1023]</code> shrinks multi-limb carries; CABAC entropy</td></tr>
+        <tr><td><strong>H.266 / VVC</strong></td><td>Yes, <code>L0</code> &amp; <code>Bi</code></td><td>10-bit, <code>128x128</code> CTU</td><td>High</td><td>Must disable DMVR, BDOF, PROF, BCW, LMCS, ALF, SAO, deblocking</td></tr>
+        <tr><td><strong>VP9</strong></td><td>No</td><td>8/10/12-bit, <code>64x64</code></td><td>Impractical</td><td>Inter mode only copies or <code>50/50</code> averages</td></tr>
+        <tr><td><strong>AV1</strong></td><td>No</td><td>8/10/12-bit, <code>128x128</code></td><td>Impractical</td><td>Fixed <code>wedge</code>/<code>diffwtd</code> blends lack arbitrary <code>(w, o)</code></td></tr>
+      </tbody>
+    </table>
+    <p>
+      H.266 Main 10 is the strongest next target: <code>1024</code> levels per pixel cut multi-frame carry depth roughly in half, and <code>128x128</code> QTMT blocks collapse 64 H.264 macroblock headers into one. FFmpeg <code>9.0.2</code> already includes a software <code>vvc</code> decoder. Moving ahead, combining 10-bit HEVC or VVC with WebCodecs hardware <code>VideoDecoder</code> pipelines and sliding-window KV eviction could bring larger 1M-parameter models toward interactive token speeds.
+    </p>
+  </section>
+
+  <footer>
+    Built from first principles in pure Python and verified bit-for-bit against FFmpeg 9.0.2. Return to the repository README for CLI reproduction commands.
+  </footer>
+</main>
+
+<script>
+// ---- 1. Pixel Predictor ALU Interactive Lab ----
+let aluMode = 'shift';
+function setAluMode(m) {
+  aluMode = m;
+  ['shift', 'mix', 'thresh'].forEach(k => {
+    document.getElementById('mode-' + k).classList.toggle('active', k === m);
+  });
+  if (m === 'shift') { document.getElementById('alu-w0').value = 32; document.getElementById('alu-off').value = 0; document.getElementById('alu-dx').value = 6; }
+  if (m === 'mix') { document.getElementById('alu-w0').value = 64; document.getElementById('alu-off').value = 20; document.getElementById('alu-dx').value = 0; }
+  if (m === 'thresh') { document.getElementById('alu-w0').value = 32; document.getElementById('alu-off').value = -90; document.getElementById('alu-dx').value = 0; }
+  renderAlu();
+}
+function renderAlu() {
+  const w0 = parseInt(document.getElementById('alu-w0').value, 10);
+  const off = parseInt(document.getElementById('alu-off').value, 10);
+  const dx = parseInt(document.getElementById('alu-dx').value, 10);
+  document.getElementById('alu-w0-v').textContent = w0;
+  document.getElementById('alu-off-v').textContent = off;
+  document.getElementById('alu-dx-v').textContent = dx;
+  const c = document.getElementById('alu-canvas');
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#07090d';
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  const srcA = [], srcB = [];
+  for (let i = 0; i < 32; i++) {
+    srcA.push(Math.round(128 + 100 * Math.sin(i * 0.28)));
+    srcB.push(Math.round(90 + 70 * Math.cos(i * 0.45)));
+  }
+  const drawStrip = (vals, x0, y0, title, accent) => {
+    ctx.fillStyle = '#98a3b8';
+    ctx.font = '12px ui-monospace, monospace';
+    ctx.fillText(title, x0, y0 - 8);
+    for (let i = 0; i < 32; i++) {
+      const v = vals[i];
+      ctx.fillStyle = accent === 'orange' ? `rgb(${Math.min(255, v)}, ${Math.round(v*0.35)}, 15)` : `rgb(${Math.round(v*0.35)}, ${Math.round(v*0.85)}, ${v})`;
+      ctx.fillRect(x0 + i * 8, y0, 7, 46);
+    }
+  };
+  drawStrip(srcA, 24, 34, 'Reference L0 (A)', 'cyan');
+  drawStrip(srcB, 24, 122, 'Reference L1 (B)', 'cyan');
+
+  const out = [];
+  for (let i = 0; i < 32; i++) {
+    const idx = (i - dx + 32) % 32;
+    let v;
+    if (aluMode === 'mix') {
+      v = ((srcA[idx] * w0 + srcB[i] * 32 + 32) >> 6) + off;
+    } else {
+      v = ((srcA[idx] * w0 + 16) >> 5) + off;
+    }
+    out.push(Math.max(0, Math.min(255, v)));
+  }
+  drawStrip(out, 610, 76, 'Decoded Output Frame: clip(0..255)', 'orange');
+
+  ctx.strokeStyle = '#ff5722';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(310, 58); ctx.lineTo(585, 96);
+  ctx.moveTo(310, 144); ctx.lineTo(585, 102);
+  ctx.stroke();
+
+  ctx.fillStyle = '#e6ebf5';
+  ctx.font = '13px ui-monospace, monospace';
+  ctx.fillText('H.264 pred_weight_table', 355, 42);
+  ctx.fillStyle = '#98a3b8';
+  ctx.fillText(`shift=${dx}px, w0=${w0}, off=${off}`, 355, 168);
+
+  const caps = {
+    shift: 'Wire Mode: motion vectors slide every 16x16 block horizontally by dx pixels without touching residuals.',
+    mix: 'ALU Mix Mode: Bi-prediction combines L0 and L1 in one pass, powering matrix sums and vector differences.',
+    thresh: 'Threshold Mode: subtracting a constant offset clamps negative results to 0, acting as ReLU or step compare.'
+  };
+  document.getElementById('alu-caption').textContent = caps[aluMode];
+}
+
+// ---- 2. Interactive H.264 Conway's Game of Life Mirror ----
+const N = 48;
+const GUN = [
+  [24,0],[22,1],[24,1],[12,2],[13,2],[20,2],[21,2],[34,2],[35,2],
+  [11,3],[15,3],[20,3],[21,3],[34,3],[35,3],[0,4],[1,4],[10,4],[16,4],[20,4],[21,4],
+  [0,5],[1,5],[10,5],[14,5],[16,5],[17,5],[22,5],[24,5],[10,6],[16,6],[11,7],[15,7],[12,8],[13,8]
+];
+let golGrid = [], golSum = [], golV = [], golGen = 0, golPlaying = true, golTimer = null;
+
+function golReset() {
+  golGrid = Array.from({length: N}, () => Array(N).fill(0));
+  golSum = Array.from({length: N}, () => Array(N).fill(0));
+  golV = Array.from({length: N}, () => Array(N).fill(0));
+  for (const [gx, gy] of GUN) golGrid[4 + gy][4 + gx] = 1;
+  for (let dx = 0; dx < 3; dx++) {
+    golGrid[38][10 + dx] = 1;
+    golGrid[41][20 + dx] = 1;
+    golGrid[42][19 + dx] = 1;
+  }
+  golGen = 0;
+  computeGolBuffers(false);
+  drawGol();
+}
+
+function computeGolBuffers(advance) {
+  const next = Array.from({length: N}, () => Array(N).fill(0));
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      let s = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const ny = y + dy, nx = x + dx;
+          if (ny >= 0 && ny < N && nx >= 0 && nx < N) s += golGrid[ny][nx];
+        }
+      }
+      const v = 2 * s + golGrid[y][x];
+      golSum[y][x] = s;
+      golV[y][x] = v;
+      // Exact H.264 clamp rule: clip(1 - clip(V - 7)) - clip(1 - clip(V - 4))
+      const X = Math.max(0, v - 4), Y = Math.max(0, v - 7);
+      const X1 = Math.max(0, 1 - X), Y1 = Math.max(0, 1 - Y);
+      next[y][x] = Math.max(0, Y1 - X1);
+    }
+  }
+  if (advance) {
+    golGrid = next;
+    golGen++;
+  }
+}
+
+function golStep() {
+  computeGolBuffers(true);
+  computeGolBuffers(false);
+  drawGol();
+}
+
+function golToggle() {
+  golPlaying = !golPlaying;
+  document.getElementById('gol-play-btn').textContent = golPlaying ? 'Pause' : 'Play';
+  document.getElementById('gol-play-btn').classList.toggle('active', golPlaying);
+}
+
+function drawGol() {
+  document.getElementById('gol-gen').textContent = golGen;
+  const c = document.getElementById('gol-canvas');
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#05070a';
+  ctx.fillRect(0, 0, c.width, c.height);
+  const cell = 4;
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      if (golGrid[y][x]) {
+        ctx.fillStyle = '#c8f7ff';
+        ctx.fillRect(4 + x * cell, 4 + y * cell, cell, cell);
+      }
+      const s = golSum[y][x];
+      ctx.fillStyle = `rgb(${Math.min(255, 65 + s * 24)}, ${s * 18}, 6)`;
+      ctx.fillRect(204 + x * cell, 4 + y * cell, cell, cell);
+
+      const v = golV[y][x];
+      const active = (v >= 5 && v <= 7);
+      ctx.fillStyle = active ? '#ffb74d' : (v > 0 ? '#7a1c08' : '#260904');
+      ctx.fillRect(404 + x * cell, 4 + y * cell, cell, cell);
+    }
+  }
+}
+
+// ---- 3. 128x32 Macroblock Layout Inspector ----
+const MB_REGIONS = [
+  { x0: 2, y0: 2, x1: 44, y1: 8, col: '#4dd0e1', label: 'Story Canvas (mbx 2..43, mby 2..7): 42x3 glyphs at 16x32 px, neutral chroma' },
+  { x0: 47, y0: 0, x1: 82, y1: 8, col: '#ff9800', label: 'Persistent State Vectors (mbx 47..81, mby 0..7): X, XB, Q, K, V, XATT, TOK_ONEHOT, H1/H3/HB' },
+  { x0: 84, y0: 0, x1: 124, y1: 1, col: '#ff5722', label: '5-Layer KV Cache (mbx 84..123, mby 0): 8 MBs/layer [Kp, Kn, Vp, Vn] x 16 token rows' },
+  { x0: 0, y0: 9, x1: 128, y1: 32, col: '#b71c1c', label: 'Compute Scratchpad (mbx 0..127, mby 9..31): 6-bit bit-planes, base-64 carries, 2D LUT scans, softmax' },
+];
+function initMbMap() {
+  const c = document.getElementById('mb-map');
+  const ctx = c.getContext('2d');
+  const sx = c.width / 128, sy = c.height / 32;
+  const draw = (hi) => {
+    ctx.fillStyle = '#090b10';
+    ctx.fillRect(0, 0, c.width, c.height);
+    MB_REGIONS.forEach((r, idx) => {
+      ctx.fillStyle = r.col + (hi === idx ? 'cc' : '55');
+      ctx.fillRect(r.x0 * sx, r.y0 * sy, (r.x1 - r.x0) * sx, (r.y1 - r.y0) * sy);
+      ctx.strokeStyle = r.col;
+      ctx.lineWidth = hi === idx ? 2 : 1;
+      ctx.strokeRect(r.x0 * sx, r.y0 * sy, (r.x1 - r.x0) * sx, (r.y1 - r.y0) * sy);
+    });
+    ctx.fillStyle = '#fff';
+    ctx.font = '12px ui-monospace, monospace';
+    ctx.fillText('STORY CANVAS (42x3)', 30, 44);
+    ctx.fillText('STATE VECTORS', 410, 40);
+    ctx.fillText('5-LAYER KV CACHE', 730, 22);
+    ctx.fillText('LIVE COMPUTE SCRATCHPAD: BIT-PLANES, B64 CARRIES, 2D LUTS, SOFTMAX', 210, 165);
+  };
+  draw(-1);
+  c.addEventListener('mousemove', (e) => {
+    const rect = c.getBoundingClientRect();
+    const mx = ((e.clientX - rect.left) / rect.width) * 128;
+    const my = ((e.clientY - rect.top) / rect.height) * 32;
+    const hit = MB_REGIONS.findIndex(r => mx >= r.x0 && mx < r.x1 && my >= r.y0 && my < r.y1);
+    draw(hit);
+    document.getElementById('mb-info').textContent = hit >= 0 ? MB_REGIONS[hit].label : `Macroblock (${Math.floor(mx)}, ${Math.floor(my)}): guard / zero padding`;
+  });
+}
+
+// ---- 4. Chroma Fixed-Point Palette Tester ----
+function setPalette(uw, uo, vw, vo) {
+  document.getElementById('pal-uw').value = uw;
+  document.getElementById('pal-uo').value = uo;
+  document.getElementById('pal-vw').value = vw;
+  document.getElementById('pal-vo').value = vo;
+  renderPalette();
+}
+function renderPalette() {
+  const uw = +document.getElementById('pal-uw').value;
+  const uo = +document.getElementById('pal-uo').value;
+  const vw = +document.getElementById('pal-vw').value;
+  const vo = +document.getElementById('pal-vo').value;
+  document.getElementById('pal-uw-v').textContent = uw;
+  document.getElementById('pal-uo-v').textContent = uo;
+  document.getElementById('pal-vw-v').textContent = vw;
+  document.getElementById('pal-vo-v').textContent = vo;
+
+  let u = 128, v = 128;
+  for (let step = 0; step < 12; step++) {
+    u = Math.max(0, Math.min(255, ((u * uw + 1) >> 1) + uo));
+    v = Math.max(0, Math.min(255, ((v * vw + 1) >> 1) + vo));
+  }
+  const y = 135;
+  const r = Math.max(0, Math.min(255, Math.round(y + 1.402 * (v - 128))));
+  const g = Math.max(0, Math.min(255, Math.round(y - 0.344136 * (u - 128) - 0.714136 * (v - 128))));
+  const b = Math.max(0, Math.min(255, Math.round(y + 1.772 * (u - 128))));
+  const sw = document.getElementById('pal-swatch');
+  sw.style.background = `rgb(${r}, ${g}, ${b})`;
+  sw.style.color = (r * 0.299 + g * 0.587 + b * 0.114) > 130 ? '#0b0d11' : '#ffffff';
+  sw.textContent = `Fixed Point Y=135, U=${u}, V=${v}  ->  RGB(${r}, ${g}, ${b})`;
+  document.getElementById('pal-readout').textContent = `Steady state after 12 frames starting from neutral (128, 128) with chroma_denom=1.`;
+}
+
+// ---- 5. Prior Art Category Filter ----
+function filterPrior(cat, btn) {
+  document.querySelectorAll('#prior-filters button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#prior-grid .prior-card').forEach(card => {
+    card.style.display = (cat === 'all' || card.dataset.cat === cat) ? 'flex' : 'none';
+  });
+}
+
+renderAlu();
+golReset();
+setInterval(() => { if (golPlaying) golStep(); }, 180);
+initMbMap();
+renderPalette();
+</script>
+</body>
+</html>
