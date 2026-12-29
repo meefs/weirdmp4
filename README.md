@@ -1,12 +1,16 @@
 # weirdmp4: Running an LLM and Game of Life inside H.264 video
 
-This repository compiles Andrej Karpathy's `stories260K` transformer and Conway's Game of Life into standard H.264 Main Profile MP4 files. Every calculation executes inside an unmodified H.264 video decoder with zero residual DCT data and zero shaders.
+This repository compiles [Andrej Karpathy's](https://github.com/karpathy) [`stories260K`](https://github.com/karpathy/llama2.c) transformer and Conway's Game of Life into standard H.264 Main Profile MP4 files. Every calculation executes inside an unmodified H.264 video decoder with zero residual DCT data and zero shaders.
+
+![Animated stories260K running inside H.264 MP4](docs/assets/stories260k_hero.gif)
 
 Open the live [GitHub Pages interactive explainer](https://meefs.github.io/weirdmp4/) or [docs/index.html](docs/index.html) for playable previews, an interactive 11-frame Game of Life stepper, a pixel-predictor slider lab, and a hoverable macroblock memory map. Download the untouched self-executing MP4 bitstreams from [GitHub Releases v0.1.0](https://github.com/meefs/weirdmp4/releases/tag/v0.1.0).
 
 ## For curious readers
 
-If you saw `@divagr1925`'s post on X showing `fuckit.mp4`, an AI model writing a story inside an MP4 video while bright orange pixel glitches flashed across the screen, it looks like a trick. No hidden JavaScript, shader, or Python script ran alongside that video. The video player itself executed the neural network just by decoding the picture frames.
+If you saw [`@divagr1925`'s original X post](https://x.com/divagr1925/status/2137576973618872464) sharing [`short_full.mp4`](https://drive.google.com/file/d/13EBXYiG-dGbyuwFpEryS0Y3hoJf9LwYi/view), an AI model writing a story inside an MP4 video while bright orange pixel glitches flashed across the screen, it looks like a trick. No hidden JavaScript, shader, or Python script ran alongside that video. The video player itself executed the neural network just by decoding the picture frames.
+
+![Original short_full.mp4 demo from @divagr1925](docs/assets/short_full_demo.gif)
 
 ### What pixel prediction means
 

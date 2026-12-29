@@ -351,6 +351,10 @@
     <p class="lead">
       No terminal skills required. Every glowing stripe below happens because a normal video player can be tricked into multiplying, adding, and branching numbers just by trying to display the next frame of an MP4 file.
     </p>
+    <figure style="margin: 18px 0 20px;">
+      <img src="assets/stories260k_hero.gif" alt="Animated H.264 MP4 running stories260K and outputting Once upon a time, there was a little girl named Lily.">
+      <figcaption>Live playback from our compiled <code>stories260k_h264.mp4</code>: <code>stories260K</code> generating <code>' Once upon a time, there was a little girl named Lily.'</code> via pure H.264 motion compensation and weighted prediction.</figcaption>
+    </figure>
     <div class="stat-row">
       <div class="stat"><div class="num">260,032</div><div class="lbl">LLM parameters compiled to H.264</div></div>
       <div class="stat"><div class="num">15,837</div><div class="lbl">Video frames per generated token</div></div>
@@ -362,8 +366,12 @@
   <section id="curious">
     <h2>For the curious reader: how can a movie think?</h2>
     <p>
-      If you saw the viral post showing an AI model writing a story inside an MP4 video while orange pixel glitches flashed across the screen, it is natural to assume there is hidden code inside the file. There is not. The video player itself is doing all the math.
+      If you saw <a href="https://x.com/divagr1925/status/2137576973618872464" target="_blank" rel="noopener">@divagr1925's original X post</a> sharing <a href="https://drive.google.com/file/d/13EBXYiG-dGbyuwFpEryS0Y3hoJf9LwYi/view" target="_blank" rel="noopener"><code>short_full.mp4</code></a>, an AI model writing a story inside an MP4 video while orange pixel glitches flashed across the screen, it is natural to assume there is hidden code inside the file. There is not. The video player itself is doing all the math.
     </p>
+    <figure>
+      <img src="assets/short_full_demo.gif" alt="Animated clip of @divagr1925's short_full.mp4 reference video">
+      <figcaption>Visual from <a href="https://x.com/divagr1925/status/2137576973618872464" target="_blank" rel="noopener">@divagr1925's original X post</a>, <a href="https://drive.google.com/file/d/13EBXYiG-dGbyuwFpEryS0Y3hoJf9LwYi/view" target="_blank" rel="noopener"><code>short_full.mp4</code></a>: generated text on the top-left alongside live attention and KV-cache activity.</figcaption>
+    </figure>
     <div class="grid-2">
       <div class="card">
         <h3>What video players normally do</h3>
@@ -446,7 +454,7 @@
   <section id="llm">
     <h2>Weird machine 2: running stories260K inside MP4 frames</h2>
     <p>
-      Our LLM compiler packages Karpathy's pre-trained <code>stories260K</code> weights, 5 layers, <code>64</code> dimensions, 8 query heads, 4 KV heads, and 512 tokens, into <code>8</code> static keyframe ROMs followed by <code>15,837</code> compute B-frames per generated word.
+      Our LLM compiler packages <a href="https://github.com/karpathy" target="_blank" rel="noopener">Andrej Karpathy's</a> pre-trained <a href="https://github.com/karpathy/llama2.c" target="_blank" rel="noopener"><code>stories260K</code></a> weights from <code>llama2.c</code>, 5 layers, <code>64</code> dimensions, 8 query heads, 4 KV heads, and 512 tokens, into <code>8</code> static keyframe ROMs followed by <code>15,837</code> compute B-frames per generated word.
     </p>
     <div class="grid-2">
       <figure>
@@ -523,7 +531,7 @@
   <section id="artist">
     <h2>Artist studio: color chemistry &amp; pacing</h2>
     <p>
-      H.264 limits chroma offsets to <code>[-128, 127]</code>, while BT.601 neutral gray sits at <code>U=128, V=128</code>. Writing <code>V=115</code> directly with weight <code>0</code> shifts red negative and turns compute blocks toxic green. By pairing weight <code>1</code> with offset <code>115</code> under <code>chroma_denom = 1</code>, repeated frames converge to the fixed point <code>(230 >> 1) + 115 = 230</code>, matching the deep orange-red palette of <code>fuckit.mp4</code>.
+      H.264 limits chroma offsets to <code>[-128, 127]</code>, while BT.601 neutral gray sits at <code>U=128, V=128</code>. Writing <code>V=115</code> directly with weight <code>0</code> shifts red negative and turns compute blocks toxic green. By pairing weight <code>1</code> with offset <code>115</code> under <code>chroma_denom = 1</code>, repeated frames converge to the fixed point <code>(230 >> 1) + 115 = 230</code>, matching the deep orange-red palette of <code>short_full.mp4</code>.
     </p>
     <div class="card">
       <h3>H.264 Chroma Fixed-Point Palette Tester</h3>
