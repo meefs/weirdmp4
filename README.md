@@ -26,6 +26,20 @@ In the language model video, the top-left rectangle is a clean black screen wher
 
 Generating one word of `stories260K` takes 15,837 H.264 frames, which flashes by too fast for a human to trace step by step. To show pixel-prediction computing at human scale, this repository also compiles Conway's Game of Life into the same H.264 format. It runs a 48 by 48 cell universe containing a Gosper glider gun and two oscillators in just 11 B-frames per generation. Cyan cells on the left show the living grid, while orange panels on the right display live neighbor counts and rule thresholds.
 
+### Game of Life variation workarounds
+
+Playing one unchanged `.mp4` twice produces identical output because H.264 prediction math is deterministic. [h264_llm/gol_workarounds.py](h264_llm/gol_workarounds.py) implements and tests three ways to make an MP4 run longer or accept new starting seeds:
+
+1. **Long non-repeating chaos soup.** Seed `13` on a `48x48` toroidal grid evolves without repeating for 617 generations before hitting period 2. Compiling 550 generations into `game_of_life_long_h264.mp4` yields 6,058 frames that stay fresh through an entire playback.
+2. **Deterministic byte-patchable `LT7` seed.** Encoding `LT7` seed pixels as `0x10` and `0x11` in state memory and `0x04` and `0xFE` in the display panel eliminates `0x00` through `0x03` bytes so `rbsp_to_nal` never inserts `0x03` emulation-prevention bytes. File byte offsets stay frozen across every possible starting pattern, and one initialization B-frame subtracts `16` and `4` before generation 0. You can edit and play live patched `.mp4` streams right inside the browser on [docs/index.html](docs/index.html) using [docs/assets/gol_patchable_web.mp4](docs/assets/gol_patchable_web.mp4) and [docs/assets/gol_patch_map.json](docs/assets/gol_patch_map.json).
+3. **Uninitialized DPB memory probe.** Omitting the `IDR` keyframe and pointing B-frames at unwritten DPB slots in `gol_uninit_probe.mp4` triggers `reference picture missing during reorder` and `Missing reference picture, default is 0` in FFmpeg, confirming modern decoders refuse stale heap reads rather than leaking random seeds.
+
+### Supersingular primes sieve
+
+[h264_llm/supersingular_primes.py](h264_llm/supersingular_primes.py) computes all 15 supersingular primes, `2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 41, 47, 59, 71`, dividing the order of the Monster group directly inside 11,960 H.264 B-frames for candidates `n = 2..73`. Every iteration runs the same loop-invariant subroutine in pixel memory: 6-step parallel binary division for `n mod 2..16`, trial division primality over `2, 3, 5, 7`, Ogg's Riemann-Hurwitz modular-curve genus test over 90 parallel reduced quadratic-form lanes summed by a 7-frame binary adder tree, and data-oblivious output gating by pixel equality against the prime counter `C`.
+
+![Final frame of H.264 Supersingular Primes sieve](docs/assets/primes_final.png)
+
 ### What happens on X, YouTube, or Discord
 
 Social platforms always re-encode uploaded videos for streaming. That creates a two-step outcome:
@@ -71,9 +85,12 @@ Standard H.264 explicit weighted prediction evaluates `clip8(p * w + o)` when `d
 | [h264_llm/quant_ops.py](h264_llm/quant_ops.py) | Compiles neural primitives, quantized transformer layers, argmax, KV-cache updates, and text rendering into B-frames |
 | [h264_llm/compile_model.py](h264_llm/compile_model.py) | CLI compiler for `stories260K` producing `output/stories260k_h264.mp4` and `output/stories260k_preview.mp4` |
 | [h264_llm/game_of_life.py](h264_llm/game_of_life.py) | CLI compiler for the 11-frame-per-generation Game of Life producing `output/game_of_life_h264.mp4` and `output/game_of_life_preview.mp4` |
+| [h264_llm/gol_workarounds.py](h264_llm/gol_workarounds.py) | Implements long chaos soups, deterministic byte-patchable `.mp4` seeds, and uninitialized DPB probes |
+| [h264_llm/supersingular_primes.py](h264_llm/supersingular_primes.py) | Compiles the Ogg genus-zero supersingular primes sieve `[2..71]` into H.264 B-frames |
 | [tests/test_h264_ffmpeg.py](tests/test_h264_ffmpeg.py) | Verifies `I_PCM`, `B_L0`, `B_L1`, `B_Bi`, `B_Skip`, and chroma offsets byte-for-byte against FFmpeg |
 | [tests/test_quant_ops_ffmpeg.py](tests/test_quant_ops_ffmpeg.py) | Verifies RMSNorm, fused QKV matmul, and full token 0 generation byte-for-byte against FFmpeg |
 | [tests/test_gol_ffmpeg.py](tests/test_gol_ffmpeg.py) | Verifies 25 generations of the Game of Life weird machine against Python reference state and FFmpeg |
+| [tests/test_workarounds_and_primes.py](tests/test_workarounds_and_primes.py) | Verifies all three Game of Life workarounds and the Supersingular Primes MP4 bit-for-bit against FFmpeg and OCR |
 | [weights/stories260K.bin](weights/stories260K.bin) | Pre-trained `stories260K` model weights |
 | [weights/tok512.bin](weights/tok512.bin) | 512-token vocabulary file |
 | [docs/index.html](docs/index.html) | Interactive GitHub Pages explainer and live demos |
@@ -82,12 +99,13 @@ Standard H.264 explicit weighted prediction evaluates `clip8(p * w + o)` when `d
 
 Run all commands from the repository root directory with Python 3 and `ffmpeg` available on `PATH`.
 
-Run the three FFmpeg verification tests:
+Run the four FFmpeg verification tests:
 
 ```bash
 python3 tests/test_h264_ffmpeg.py
 python3 tests/test_quant_ops_ffmpeg.py
 python3 tests/test_gol_ffmpeg.py
+python3 tests/test_workarounds_and_primes.py
 ```
 
 Compile 15 tokens of `stories260K` with live VM verification and transcode the 30 fps preview:
